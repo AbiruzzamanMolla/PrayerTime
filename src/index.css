@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap");
 
 :root {
   --primary-text-color: #170939;
@@ -125,7 +125,10 @@ body {
 
 .prayer-item.active {
   /* scale: 104%; */
-  background: var(--active-prayer-bg, linear-gradient(220deg, #d7bedc 0%, #ecdfee 100%));
+  background: var(
+    --active-prayer-bg,
+    linear-gradient(220deg, #d7bedc 0%, #ecdfee 100%)
+  );
   -webkit-box-shadow: 0px 24px 26px -7px rgba(194, 194, 194, 0.72);
   -moz-box-shadow: 0px 24px 26px -7px rgba(194, 194, 194, 0.72);
 }
@@ -189,7 +192,9 @@ body {
   text-decoration: none;
   color: var(--primary-text-color);
   font-size: 18px;
-  transition: transform 0.2s ease, color 0.2s ease;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -199,8 +204,6 @@ body {
   transform: scale(1.15);
   color: #170939;
 }
-
-
 
 .footer-text {
   font-size: 11px;
@@ -308,7 +311,7 @@ body {
   border-radius: 8px;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
   z-index: 1000;
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
   margin-top: 4px;
   overflow: hidden;
   min-width: 170px;
@@ -318,7 +321,7 @@ body {
 .settings-overlay button,
 .settings-overlay select,
 .settings-overlay textarea {
-  font-family: 'Inter', sans-serif;
+  font-family: "Inter", sans-serif;
 }
 
 .search-container {
@@ -346,7 +349,9 @@ body {
   background: #f1f5f9;
   color: #334155;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .search-input:focus {
@@ -490,11 +495,11 @@ body {
 
 .tab-button {
   flex: 1;
-  padding: 8px;
+  padding: 6px 4px;
   border: none;
   background: none;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
   color: #6f6885;
   cursor: pointer;
@@ -522,6 +527,24 @@ body {
   font-weight: 500;
   color: #6f6885;
   margin-bottom: 8px;
+}
+
+.settings-select {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  color: var(--primary-text-color);
+  background-color: white;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.settings-select:focus {
+  border-color: #170939;
 }
 
 .toggle-group {
@@ -571,7 +594,6 @@ body {
 .color-picker-wrapper span {
   font-size: 14px;
   color: #170939;
-
 }
 
 /* Circular Angle Picker */
@@ -614,7 +636,6 @@ body {
 .angle-value {
   font-size: 12px;
   color: #6f6885;
-
 }
 
 .gradient-grid {
@@ -835,5 +856,4 @@ body {
 
 .settings-select:focus {
   border-color: #334155;
-
 }

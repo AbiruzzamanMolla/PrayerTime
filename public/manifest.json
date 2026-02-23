@@ -7,10 +7,16 @@
     "default_popup": "index.html",
     "default_icon": "logo512.png"
   },
-  "host_permissions": [
-    "https://api.locationiq.com/*"
+  "permissions": ["storage"],
+  "host_permissions": ["https://*.locationiq.com/*"],
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["contentScript.js"],
+      "run_at": "document_idle"
+    }
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://api.locationiq.com"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' https://*.locationiq.com"
   }
 }

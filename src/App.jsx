@@ -41,9 +41,12 @@ const DEFAULT_SETTINGS = {
   latitudeAdjustmentMethod: 3, // Angle Based
   timeFormat: "12h", // Default to 12-hour format
   ramadanMode: false,
+  overlayEnabled: false,
+  overlayPosition: "top-right",
+  overlayOpacity: 100,
+  overlaySize: "medium",
+  overlayClickThrough: false,
 };
-
-
 
 // Main App Component
 function App() {
@@ -61,12 +64,14 @@ function App() {
   const [error, setError] = useState(null);
   const hasLoadedSettings = useRef(false);
 
-
   const [forbiddenWarning, setForbiddenWarning] = useState(null);
   const [isProhibitedModalOpen, setIsProhibitedModalOpen] = useState(false);
-  const [ramadanState, setRamadanState] = useState({ target: "", remaining: 0, progress: 0 });
+  const [ramadanState, setRamadanState] = useState({
+    target: "",
+    remaining: 0,
+    progress: 0,
+  });
   const [prayerProgress, setPrayerProgress] = useState(0);
-
 
   // Initialize app data
   useEffect(() => {
@@ -119,7 +124,7 @@ function App() {
     if (!selectedLocation) return; // Prevent run if location not selected
 
     try {
-      setIsLoading(true);
+      // setIsLoading(true); // Removed to prevent unmounting UI and resetting SettingsModal `activeTab`
       setError(null);
 
       // Perform calculation
@@ -143,7 +148,6 @@ function App() {
       }
 
       setIsLoading(false);
-
     } catch (error) {
       console.error("Error calculating prayer times:", error);
       setError(error.message);
@@ -158,10 +162,14 @@ function App() {
       return;
     }
 
-
     // Only clear cache when calculation-related settings change
     storage.remove("prayerTimesCache");
-  }, [settings.method, settings.school, settings.midnightMode, settings.latitudeAdjustmentMethod]);
+  }, [
+    settings.method,
+    settings.school,
+    settings.midnightMode,
+    settings.latitudeAdjustmentMethod,
+  ]);
 
   // Timer effect
   useEffect(() => {
@@ -169,7 +177,9 @@ function App() {
 
     const updateTimer = () => {
       // Use timezone if available, otherwise local time
-      let currentTime = timezone ? getCurrentTimeInZone(timezone) : getCurrentTime();
+      let currentTime = timezone
+        ? getCurrentTimeInZone(timezone)
+        : getCurrentTime();
 
       // Update currentDate state for UI display if needed (e.g., new minute)
       if (Math.abs(currentTime.getTime() - currentDate.getTime()) > 60000) {
@@ -179,7 +189,7 @@ function App() {
       const { nextPrayerTime, currentPrayer } = getNextPrayerTime(
         currentTime,
         prayerTimes,
-        timezone
+        timezone,
       );
 
       // === PROHIBITED TIME CHECKS ===
@@ -195,24 +205,31 @@ function App() {
 
         // 1. First 15 mins of Sunrise (Salatud Doha Start)
         // Sunrise is when it starts, so prohibited is [Sunrise, Sunrise + 15m]
-        const sunriseEndProhibited = new Date(sunriseTime.getTime() + 15 * MS_PER_MINUTE);
+        const sunriseEndProhibited = new Date(
+          sunriseTime.getTime() + 15 * MS_PER_MINUTE,
+        );
 
         if (currentTime >= sunriseTime && currentTime < sunriseEndProhibited) {
-          warning = "The sun is rising. It is prohibited to pray now. Wait approx. 15 minutes to start Salatul Duha.";
+          warning =
+            "The sun is rising. It is prohibited to pray now. Wait approx. 15 minutes to start Salatul Duha.";
         }
 
         // 2. Last 30 mins before Dhuhr (Zawal)
         const zawalStart = new Date(dhuhrTime.getTime() - 30 * MS_PER_MINUTE);
 
         if (currentTime >= zawalStart && currentTime < dhuhrTime) {
-          warning = "It is Zawal (solar noon). Prayer is prohibited until the sun passes its peak and Dhuhr begins.";
+          warning =
+            "It is Zawal (solar noon). Prayer is prohibited until the sun passes its peak and Dhuhr begins.";
         }
 
         // 3. Last 15 mins before Maghrib (Asr End)
-        const asrProhibitedStart = new Date(maghribTime.getTime() - 15 * MS_PER_MINUTE);
+        const asrProhibitedStart = new Date(
+          maghribTime.getTime() - 15 * MS_PER_MINUTE,
+        );
 
         if (currentTime >= asrProhibitedStart && currentTime < maghribTime) {
-          warning = "The sun is setting. Voluntary prayers are prohibited. However, if you missed today's Asr, you can pray it now.";
+          warning =
+            "The sun is setting. Voluntary prayers are prohibited. However, if you missed today's Asr, you can pray it now.";
         }
       }
 
@@ -258,7 +275,7 @@ function App() {
           setRamadanState({
             target: targetName,
             remaining: end.getTime() - currentTime.getTime(),
-            progress
+            progress,
           });
         }
       }
@@ -270,11 +287,21 @@ function App() {
 
         // Calculate progress for normal prayer mode
         if (currentPrayer && prayerTimes[currentPrayer]) {
-          const prayerOrder = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+          const prayerOrder = [
+            "Fajr",
+            "Sunrise",
+            "Dhuhr",
+            "Asr",
+            "Maghrib",
+            "Isha",
+          ];
           const currentIndex = prayerOrder.indexOf(currentPrayer);
 
           if (currentIndex !== -1) {
-            let currentPrayerStart = parseTime(prayerTimes[currentPrayer], timezone);
+            let currentPrayerStart = parseTime(
+              prayerTimes[currentPrayer],
+              timezone,
+            );
 
             // Handle Isha wrap-around (past midnight)
             // If current prayer is Isha and we are in the early morning (before Fajr),
@@ -283,9 +310,14 @@ function App() {
               currentPrayerStart.setDate(currentPrayerStart.getDate() - 1);
             }
 
-            const total = nextPrayerTime.getTime() - currentPrayerStart.getTime();
-            const elapsed = currentTime.getTime() - currentPrayerStart.getTime();
-            const progress = Math.min(100, Math.max(0, (elapsed / total) * 100));
+            const total =
+              nextPrayerTime.getTime() - currentPrayerStart.getTime();
+            const elapsed =
+              currentTime.getTime() - currentPrayerStart.getTime();
+            const progress = Math.min(
+              100,
+              Math.max(0, (elapsed / total) * 100),
+            );
             setPrayerProgress(progress);
           }
         }
@@ -317,8 +349,6 @@ function App() {
       window.removeEventListener("offline", handleOffline);
     };
   }, []);
-
-
 
   // Save settings to storage
   useEffect(() => {
@@ -374,7 +404,9 @@ function App() {
               <strong>Error:</strong> {error}
               <br />
               <span style={{ fontSize: "12px", color: "#666" }}>
-                (If you see "Failed to fetch", it means the app cannot reach the server. Check your internet, DNS, or <strong>try turning off your VPN</strong>.)
+                (If you see "Failed to fetch", it means the app cannot reach the
+                server. Check your internet, DNS, or{" "}
+                <strong>try turning off your VPN</strong>.)
               </span>
             </>
           ) : (
@@ -390,8 +422,6 @@ function App() {
 
   return (
     <div className="container">
-
-
       {isOffline && (
         <div
           style={{
@@ -406,9 +436,16 @@ function App() {
         </div>
       )}
 
-      <div className="header" style={{ justifyContent: 'space-between', width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-          <svg className="location-icon" viewBox="0 0 24 24" fill="currentColor">
+      <div
+        className="header"
+        style={{ justifyContent: "space-between", width: "100%" }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+          <svg
+            className="location-icon"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
             <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" />
           </svg>
           <span
@@ -419,16 +456,22 @@ function App() {
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
           <button
             className="settings-btn"
-            onClick={() => setSettings(s => ({ ...s, ramadanMode: !s.ramadanMode }))}
+            onClick={() =>
+              setSettings((s) => ({ ...s, ramadanMode: !s.ramadanMode }))
+            }
             style={{
-              color: settings.ramadanMode ? "var(--primary-text-color)" : "var(--secondary-text-color)",
+              color: settings.ramadanMode
+                ? "var(--primary-text-color)"
+                : "var(--secondary-text-color)",
               opacity: settings.ramadanMode ? 1 : 0.6,
-              marginRight: "4px"
+              marginRight: "4px",
             }}
-            title={settings.ramadanMode ? "Ramadan Mode: ON" : "Ramadan Mode: OFF"}
+            title={
+              settings.ramadanMode ? "Ramadan Mode: ON" : "Ramadan Mode: OFF"
+            }
           >
             {/* Lantern Icon - User Provided */}
             <svg
@@ -479,11 +522,21 @@ function App() {
         onLocationChange={handleLocationChange}
       />
 
-
       <div className="time-hero-section">
         {settings.ramadanMode ? (
-          <div className="time-display" style={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%', marginBottom: '8px' }}>
+          <div
+            className="time-display"
+            style={{ width: "100%", display: "flex", flexDirection: "column" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                width: "100%",
+                marginBottom: "8px",
+              }}
+            >
               <div>
                 <div className="current-time">{ramadanState.target}</div>
                 <div className="time-info">
@@ -493,74 +546,175 @@ function App() {
 
               <div>
                 {/* Seheri/Iftar under remaining time */}
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  gap: '6px',
-                  fontSize: '12px',
-                  color: 'var(--secondary-text-color)',
-                  marginTop: '2px',
-                  opacity: 0.8
-                }}>
-                  <span>Seheri <span style={{ fontWeight: 600 }}>{formatPrayerTime(prayerTimes.Fajr, settings.timeFormat)}</span></span>
-                  <span>Iftar <span style={{ fontWeight: 600 }}>{formatPrayerTime(prayerTimes.Maghrib, settings.timeFormat)}</span></span>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: "6px",
+                    fontSize: "12px",
+                    color: "var(--secondary-text-color)",
+                    marginTop: "2px",
+                    opacity: 0.8,
+                  }}
+                >
+                  <span>
+                    Seheri{" "}
+                    <span style={{ fontWeight: 600 }}>
+                      {formatPrayerTime(prayerTimes.Fajr, settings.timeFormat)}
+                    </span>
+                  </span>
+                  <span>
+                    Iftar{" "}
+                    <span style={{ fontWeight: 600 }}>
+                      {formatPrayerTime(
+                        prayerTimes.Maghrib,
+                        settings.timeFormat,
+                      )}
+                    </span>
+                  </span>
                 </div>
               </div>
             </div>
             {/* Progress Bar */}
-            <div style={{ width: '100%', height: '3px', background: 'rgba(255,255,255,0.3)', borderRadius: '3px', overflow: 'hidden' }}>
-              <div style={{ width: `${ramadanState.progress}%`, height: '100%', background: 'var(--primary-text-color)', borderRadius: '3px', transition: 'width 1s linear' }}></div>
+            <div
+              style={{
+                width: "100%",
+                height: "3px",
+                background: "rgba(255,255,255,0.3)",
+                borderRadius: "3px",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${ramadanState.progress}%`,
+                  height: "100%",
+                  background: "var(--primary-text-color)",
+                  borderRadius: "3px",
+                  transition: "width 1s linear",
+                }}
+              ></div>
             </div>
           </div>
         ) : (
-          <div className="time-display" style={{ width: '100%', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%', marginBottom: '8px' }}>
+          <div
+            className="time-display"
+            style={{ width: "100%", display: "flex", flexDirection: "column" }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                width: "100%",
+                marginBottom: "8px",
+              }}
+            >
               <div>
                 <div className="current-time">
                   {prayerName == "Sunrise" ? "Salatud Doha" : prayerName}
                 </div>
                 <div className="time-info">
-                  ends in {" "}
-                  <span style={{ color: forbiddenWarning ? "#c11010" : "inherit", display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  ends in{" "}
+                  <span
+                    style={{
+                      color: forbiddenWarning ? "#c11010" : "inherit",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
                     {formatTime(remainingTime)}
                     {forbiddenWarning && (
-                      <div className="tooltip-container" style={{ marginLeft: 0 }}>
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <div
+                        className="tooltip-container"
+                        style={{ marginLeft: 0 }}
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
                           <circle cx="12" cy="12" r="10"></circle>
                           <line x1="12" y1="16" x2="12" y2="12"></line>
                           <line x1="12" y1="8" x2="12.01" y2="8"></line>
                         </svg>
-                        <span className="tooltip-text" style={{ bottom: "150%", width: "240px", marginLeft: "-120px" }}>{forbiddenWarning}</span>
+                        <span
+                          className="tooltip-text"
+                          style={{
+                            bottom: "150%",
+                            width: "240px",
+                            marginLeft: "-120px",
+                          }}
+                        >
+                          {forbiddenWarning}
+                        </span>
                       </div>
                     )}
                   </span>
                 </div>
-
               </div>
 
               <div>
-
-
                 {/* Sunrise/Sunset under remaining time */}
-                <div style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'flex-start',
-                  gap: '6px',
-                  fontSize: '12px',
-                  color: 'var(--secondary-text-color)',
-                  marginTop: '2px',
-                  opacity: 0.8
-                }}>
-                  <span>Sunrise <span style={{ fontWeight: 600 }}>{formatPrayerTime(prayerTimes.Sunrise, settings.timeFormat)}</span></span>
-                  <span>Sunset <span style={{ fontWeight: 600 }}>{formatPrayerTime(prayerTimes.Maghrib, settings.timeFormat)}</span></span>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "flex-start",
+                    gap: "6px",
+                    fontSize: "12px",
+                    color: "var(--secondary-text-color)",
+                    marginTop: "2px",
+                    opacity: 0.8,
+                  }}
+                >
+                  <span>
+                    Sunrise{" "}
+                    <span style={{ fontWeight: 600 }}>
+                      {formatPrayerTime(
+                        prayerTimes.Sunrise,
+                        settings.timeFormat,
+                      )}
+                    </span>
+                  </span>
+                  <span>
+                    Sunset{" "}
+                    <span style={{ fontWeight: 600 }}>
+                      {formatPrayerTime(
+                        prayerTimes.Maghrib,
+                        settings.timeFormat,
+                      )}
+                    </span>
+                  </span>
                 </div>
               </div>
             </div>
             {/* Progress Bar */}
-            <div style={{ width: '100%', height: '3px', background: 'rgba(255,255,255,0.3)', borderRadius: '3px', overflow: 'hidden' }}>
-              <div style={{ width: `${prayerProgress}%`, height: '100%', background: 'var(--primary-text-color)', borderRadius: '3px', transition: 'width 1s linear' }}></div>
+            <div
+              style={{
+                width: "100%",
+                height: "3px",
+                background: "rgba(255,255,255,0.3)",
+                borderRadius: "3px",
+                overflow: "hidden",
+              }}
+            >
+              <div
+                style={{
+                  width: `${prayerProgress}%`,
+                  height: "100%",
+                  background: "var(--primary-text-color)",
+                  borderRadius: "3px",
+                  transition: "width 1s linear",
+                }}
+              ></div>
             </div>
           </div>
         )}
@@ -593,14 +747,14 @@ function App() {
         <button
           onClick={() => setIsProhibitedModalOpen(true)}
           style={{
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--secondary-text-color)',
-            fontSize: '11px',
-            cursor: 'pointer',
-            textDecoration: 'underline',
-            padding: '8px 0',
-            marginTop: '8px',
+            background: "transparent",
+            border: "none",
+            color: "var(--secondary-text-color)",
+            fontSize: "11px",
+            cursor: "pointer",
+            textDecoration: "underline",
+            padding: "8px 0",
+            marginTop: "8px",
             opacity: 0.7,
             // width: '100%',
             // textAlign: 'right'
@@ -611,7 +765,6 @@ function App() {
         </button>
       </div>
 
-
       <Footer />
 
       <ProhibitedTimesModal
@@ -620,7 +773,7 @@ function App() {
         prayerTimes={prayerTimes}
         settings={settings}
       />
-    </div >
+    </div>
   );
 }
 
